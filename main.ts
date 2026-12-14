@@ -22,8 +22,16 @@ function validatePng(bytes: Buffer): void {
   }
   const width = bytes.readUInt32BE(16);
   const height = bytes.readUInt32BE(20);
+  if (width === 0 || height === 0) {
+    throw new Error(`entry.png has empty dimensions ${width}x${height}`);
+  }
   if (width > 1024 || height > 1024) {
     throw new Error(`entry.png is ${width}x${height}, over the 1024x1024 cap`);
+  }
+  // The IHDR chunk type must follow the 8-byte signature and its
+  // 4-byte length; anything else means the header is not a real PNG.
+  if (bytes.subarray(12, 16).toString("ascii") !== "IHDR") {
+    throw new Error("entry.png is missing its IHDR chunk");
   }
 }
 validatePng(png);
